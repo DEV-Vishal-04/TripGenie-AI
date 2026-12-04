@@ -144,3 +144,40 @@
     font-size: 8pt !important;
   }
 }
+
+
+/* SMART BUDGET INSIGHT */
+.budget-insight{margin:26px 0;padding:26px 28px;border:1px solid #dce7df;border-radius:20px;background:linear-gradient(135deg,#f4faf5,#fff 72%);box-shadow:0 14px 36px #1d3b2b0b}
+.budget-insight.budget-tight{background:linear-gradient(135deg,#fff8ed,#fff 72%);border-color:#f1dfbf}
+.budget-insight.budget-unworkable{background:linear-gradient(135deg,#fff2ef,#fff 72%);border-color:#f0d0c8}
+.budget-insight-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.budget-insight h3{margin:5px 0 0;font-size:22px;color:#18352e}
+.budget-insight>p{max-width:850px;margin:14px 0;color:#53645d;line-height:1.7}
+.budget-status{padding:8px 12px;border-radius:30px;background:#e2eee5;color:#276344;font-size:10px;font-weight:800;letter-spacing:1px}
+.budget-tight .budget-status{background:#fff0d8;color:#98621d}
+.budget-unworkable .budget-status{background:#ffe2dc;color:#a13e2e}
+.budget-range{display:flex;flex-direction:column;gap:5px;margin-top:16px;padding:16px 18px;border-radius:14px;background:#ffffffc9;border:1px solid #e5ece6}
+.budget-range>span,.budget-range small{font-size:12px;color:#718078}
+.budget-range strong{font-size:25px;color:#1b4938;letter-spacing:-.6px}
+.budget-adjustments{margin-top:17px;color:#354c42}
+.budget-adjustments ul{margin:9px 0 0;padding-left:20px;display:grid;gap:7px;color:#637169;font-size:13px;line-height:1.6}
+.shorter-trip-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:16px;padding-top:15px;border-top:1px solid #dfe8e1;color:#475b50;font-size:13px}
+.shorter-trip-note small{flex-basis:100%;color:#829087;font-size:11px}
+.budget-helper{margin:7px 0 0;color:#77837e;font-size:11px;line-height:1.5}
+.generate-button:disabled{opacity:.65;cursor:wait;transform:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:3px solid #ed795e30;border-color:#ed795e}
+@media(max-width:640px){.budget-insight{padding:20px 17px}.budget-insight-head{align-items:flex-start}.budget-insight h3{font-size:19px}.budget-range strong{font-size:21px}}
+
+.budget-live-warning{margin:7px 0 0;padding:9px 11px;border-radius:9px;background:#fff1e8;color:#9a4b2e;font-size:11px;line-height:1.5}
+
+/* BUDGET ALLOCATION: planned experiences and protected emergency reserve */
+.budget-allocation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.budget-allocation-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:17px 18px;border:1px solid #e4ebe5;border-radius:14px;background:#ffffffd9}
+.budget-allocation-card span{font-size:10px;font-weight:800;letter-spacing:.8px;color:#63756b}
+.budget-allocation-card strong{font-size:clamp(19px,2.5vw,25px);letter-spacing:-.5px;color:#214a38}
+.budget-allocation-card small{font-size:11px;line-height:1.55;color:#78867e}
+.budget-reserve-card{border-color:#f0dfc2;background:#fffaf1}
+.budget-reserve-card span{color:#91652b}
+.budget-reserve-card strong{color:#94601f}
+.budget-utilization-note{padding:12px 14px;border-left:3px solid #d99b43;border-radius:8px;background:#fff8eb;color:#785a2e;font-size:12px;line-height:1.6}
+@media(max-width:640px){.budget-allocation-grid{grid-template-columns:1fr}.budget-allocation-card{padding:15px}}

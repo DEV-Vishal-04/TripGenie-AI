@@ -43,9 +43,20 @@ function App() {
   const [activeDay, setActiveDay] = useState(0)
   const [saved, setSaved] = useState(false)
   const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [budgetDraft, setBudgetDraft] = useState('')
+  const [travelerDraft, setTravelerDraft] = useState('1')
   const formRef = useRef(null)
 
   const today = localToday()
+  const previewDays = startDate && endDate && endDate >= startDate
+    ? Math.floor((new Date(`${endDate}T00:00:00`) - new Date(`${startDate}T00:00:00`)) / 86400000) + 1
+    : 0
+  const previewBudget = Number(budgetDraft || 0)
+  const previewTravelers = Math.max(1, Number(travelerDraft || 1))
+  const absoluteBudgetFloor = previewDays > 0
+    ? (250 * previewTravelers * previewDays) + 300
+    : 0
   const interestOptions = ['Nature', 'Adventure', 'Food', 'History', 'Culture', 'Shopping']
   const toggleInterest = (interest) => {
     setInterests((current) => current.includes(interest)
@@ -67,6 +78,7 @@ function App() {
     const form = new FormData(formRef.current)
     const payload = {
       destination: String(form.get('destination') || '').trim(),
+      origin: String(form.get('origin') || '').trim() || null,
       start_date: String(form.get('start-date') || ''),
       end_date: String(form.get('end-date') || ''),
       budget: Number(form.get('budget')),
@@ -94,11 +106,17 @@ function App() {
     setItinerary(null)
     setSaved(false)
 
+    const requestController = new AbortController()
+    // Both providers have a 25-second timeout and run sequentially.
+    // Keep a small response/parsing buffer before the browser aborts.
+    const requestTimeout = window.setTimeout(() => requestController.abort(), 65000)
+
     try {
       const response = await fetch(`${API_URL}/generate-itinerary`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        signal: requestController.signal,
       })
 
       // Read the response safely, including non-JSON server errors.
@@ -121,6 +139,7 @@ function App() {
         destination: data.itinerary.destination || payload.destination,
         _budget: payload.budget,
         _travelers: payload.travelers,
+        _origin: payload.origin,
         _startDate: payload.start_date,
         _endDate: payload.end_date,
         _dates: `${payload.start_date} – ${payload.end_date}`,
@@ -132,8 +151,13 @@ function App() {
         document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }, 120)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.')
+      if (err?.name === 'AbortError' || err?.name === 'TimeoutError') {
+        setError('The AI providers took too long to respond. Please try again in a moment; your trip details have not been changed.')
+      } else {
+        setError(err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.')
+      }
     } finally {
+      window.clearTimeout(requestTimeout)
       setLoading(false)
     }
   }
@@ -192,20 +216,26 @@ function App() {
               <input id="destination" name="destination" type="text" placeholder="e.g. Jaipur, Rajasthan" minLength="2" maxLength="100" required />
             </div>
             <div className="form-group">
+              <label htmlFor="origin"><Navigation size={17} /> STARTING CITY (OPTIONAL)</label>
+              <input id="origin" name="origin" type="text" placeholder="e.g. Kanpur, India" maxLength="100" />
+            </div>
+            <div className="form-group">
               <label htmlFor="start-date"><CalendarDays size={17} /> START DATE</label>
               <input id="start-date" name="start-date" type="date" min={today} value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
             </div>
             <div className="form-group">
               <label htmlFor="end-date"><CalendarDays size={17} /> END DATE</label>
-              <input id="end-date" name="end-date" type="date" min={startDate || today} required />
+              <input id="end-date" name="end-date" type="date" min={startDate || today} value={endDate} onChange={(event) => setEndDate(event.target.value)} required />
             </div>
             <div className="form-group">
               <label htmlFor="budget"><Wallet size={17} /> TOTAL BUDGET (₹)</label>
-              <input id="budget" name="budget" type="number" min="1" step="1" placeholder="e.g. 25000" required />
+              <input id="budget" name="budget" type="number" min="1" step="1" value={budgetDraft} onChange={(event) => setBudgetDraft(event.target.value)} placeholder="e.g. 25000" required />
+              <p className="budget-helper">Enter the total amount for everyone, not per person. {previewDays > 0 && previewBudget > 0 ? `${money(previewBudget / (previewTravelers * previewDays))} per traveller per day based on your dates.` : 'Choose your dates to see a per-person daily estimate.'}</p>
+              {previewDays > 0 && previewBudget > 0 && previewBudget < absoluteBudgetFloor && <p className="budget-live-warning" role="status">This amount is below TripGenie’s basic planning floor of {money(absoluteBudgetFloor)} for the selected group and dates. Increase the budget or shorten the trip.</p>}
             </div>
             <div className="form-group">
               <label htmlFor="travelers"><Users size={17} /> TRAVELLERS</label>
-              <input id="travelers" name="travelers" type="number" min="1" max="20" defaultValue="1" required />
+              <input id="travelers" name="travelers" type="number" min="1" max="20" value={travelerDraft} onChange={(event) => setTravelerDraft(event.target.value)} required />
             </div>
             <div className="form-group">
               <label htmlFor="travel-style"><Compass size={17} /> TRAVEL STYLE</label>
@@ -251,11 +281,53 @@ function App() {
               </div>
             </div>
 
+            {itinerary.budget_assessment && (
+              <section className={`budget-insight budget-${itinerary.budget_assessment.status || 'tight'}`} aria-live="polite">
+                <div className="budget-insight-head">
+                  <div>
+                    <span className="eyebrow">SMART BUDGET CHECK</span>
+                    <h3>{itinerary.budget_assessment.status === 'comfortable' ? 'Your budget looks workable' : itinerary.budget_assessment.status === 'unworkable' ? 'A budget adjustment is needed' : 'A tighter, smarter plan'}</h3>
+                  </div>
+                  <span className="budget-status">{String(itinerary.budget_assessment.status || 'review').toUpperCase()}</span>
+                </div>
+                {itinerary.budget_assessment.warning && <p>{itinerary.budget_assessment.warning}</p>}
+                <div className="budget-allocation-grid">
+                  <div className="budget-allocation-card budget-spend-card">
+                    <span>PLANNED TRIP SPENDING · 80–85%</span>
+                    <strong>{money(itinerary.budget_assessment.planned_spend_min)} – {money(itinerary.budget_assessment.planned_spend_max)}</strong>
+                    <small>Target for worthwhile trip experiences, meals, stay and transport</small>
+                  </div>
+                  <div className="budget-allocation-card budget-reserve-card">
+                    <span>EMERGENCY RESERVE · 15–20%</span>
+                    <strong>{money(itinerary.budget_assessment.emergency_reserve_min)} – {money(itinerary.budget_assessment.emergency_reserve_max)}</strong>
+                    <small>Kept aside for unexpected expenses; not part of planned trip cost</small>
+                  </div>
+                </div>
+                {itinerary.budget_utilization_note && itinerary.days.length > 0 && <p className="budget-utilization-note">{itinerary.budget_utilization_note}</p>}
+                <div className="budget-range">
+                  <span>Suggested total budget range</span>
+                  <strong>{money(itinerary.budget_assessment.recommended_budget_min)} – {money(itinerary.budget_assessment.recommended_budget_max)}</strong>
+                  <small>Flexible AI planning estimate for the whole group · not a live quote</small>
+                </div>
+                {itinerary.budget_assessment.adjustments?.length > 0 && (
+                  <div className="budget-adjustments"><strong>Ways to make the budget work</strong><ul>{itinerary.budget_assessment.adjustments.map((item, index) => <li key={index}>{item}</li>)}</ul></div>
+                )}
+                {itinerary.budget_assessment.shorter_trip_days && (
+                  <div className="shorter-trip-note">
+                    <strong>Shorter-trip idea: {itinerary.budget_assessment.shorter_trip_days} days</strong>
+                    {itinerary.budget_assessment.shorter_trip_budget ? <span> · Approx. {money(itinerary.budget_assessment.shorter_trip_budget)} for the group</span> : null}
+                    <small>Your requested dates have not been changed.</small>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {itinerary.days.length > 0 && <>
             <div className="overview-grid">
               <article className="metric-card metric-main"><span>ESTIMATED TRIP COST</span><strong>{money(total)}</strong><small>AI estimate · confirm actual prices</small></article>
               <article className="metric-card"><span>YOUR BUDGET</span><strong>{money(budget)}</strong><small>For {itinerary._travelers} traveller(s)</small></article>
               <article className="metric-card"><span>TRAVELLING DAYS</span><strong>{itinerary.days.length}</strong><small>All requested dates included</small></article>
-              <article className="metric-card"><span>BUDGET USED</span><strong>{budgetPercent}%</strong><div className="progress-track"><i style={{ width: `${budgetPercent}%` }} /></div><small>{money(Math.max(0, budget - total))} estimated remaining</small></article>
+              <article className="metric-card"><span>PLANNED TRIP SPEND</span><strong>{budgetPercent}%</strong><div className="progress-track"><i style={{ width: `${budgetPercent}%` }} /></div><small>{money(Math.max(0, budget - total))} remaining against your budget · includes the amount kept aside for emergencies</small></article>
             </div>
 
             <div className="results-layout">
@@ -303,11 +375,12 @@ function App() {
 
             {itinerary.travel_tips?.length > 0 && <div className="tips-panel"><div className="tips-icon"><Lightbulb size={20} /></div><div><span className="eyebrow">A FEW SMART REMINDERS</span><h3>Travel tips</h3><ul>{itinerary.travel_tips.map((tip, index) => <li key={index}>{tip}</li>)}</ul></div></div>}
             <p className="results-footnote"><RefreshCw size={13} /> AI-generated estimates are not verified live prices. Confirm attraction details, transport routes, and opening hours independently.</p>
+            </>}
           </section>
         )}
 
         {/* PRINT-ONLY REPORT: all days are rendered together for complete PDF export. */}
-        {itinerary && (
+        {itinerary?.days?.length > 0 && (
           <section className="print-report" aria-label="Complete trip itinerary for PDF">
             <header className="print-report-header">
               <div className="print-brand">TRIPGENIE <span>AI</span></div>
@@ -316,6 +389,7 @@ function App() {
               <p>{itinerary.overview}</p>
               <div className="print-summary">
                 <span><b>Destination:</b> {destination}</span>
+                {itinerary._origin && <span><b>Starting city:</b> {itinerary._origin}</span>}
                 <span><b>Dates:</b> {itinerary._startDate} to {itinerary._endDate}</span>
                 <span><b>Travellers:</b> {itinerary._travelers}</span>
                 <span><b>Budget:</b> {money(budget)}</span>

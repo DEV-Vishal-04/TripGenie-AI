@@ -1,0 +1,29 @@
+TRIPGENIE AI — REPLACEMENT NOTES
+
+1. Extract this ZIP and replace the matching project files with these updated files.
+2. KEEP your existing backend/.env file. It contains private API keys and is intentionally not included here.
+3. Do not replace your .env with .env.example. Use .env.example only as a reference.
+4. From the project root, install backend requirements:
+   .\venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+5. Start backend:
+   .\venv\Scripts\python.exe run.py
+6. In a second terminal:
+   cd frontend
+   npm.cmd install
+   npm.cmd run dev
+
+Budget behavior:
+- A very small sanity floor blocks only extremely low totals (₹250 × travellers × days + ₹300).
+- Budgets above that floor still receive an AI destination-specific feasibility assessment.
+- A workable tight budget gets a cost-conscious plan.
+- An unworkable budget gets a warning, flexible budget range and shorter-trip suggestion; it is not shown as an affordable itinerary.
+
+The estimates are AI-generated planning estimates, not verified live prices.
+
+
+Correction notes (Budget & Speed Update):
+- Gemini request timeout: 25 seconds (Google Gen AI timeout is in milliseconds).
+- Groq request timeout: 25 seconds (Groq timeout is in seconds; the previous 30000 value was incorrect).
+- Browser request timeout: 65 seconds, allowing both providers to run sequentially with a small response buffer.
+- Budget assessment fallback now always supplies planned-spend and emergency-reserve amounts. If the model omits its assessment, a valid generated itinerary can still proceed to the backend's independent check that its total does not exceed the submitted budget.
+- No API keys or .env values are included or changed.
