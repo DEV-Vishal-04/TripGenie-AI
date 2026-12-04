@@ -18,7 +18,7 @@ app = FastAPI(
 # Permit the local Vite development server to call this API.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "https://tripgenie-ai-vert.vercel.app"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "https://tripgenie-ai-vert.vercel.app", "https://tripgenie-lj83s5xqb-dev-vishal-04.vercel.app"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
